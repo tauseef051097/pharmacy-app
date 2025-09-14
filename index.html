@@ -1,0 +1,940 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Pharmacy Billing & Inventory — Upgraded</title>
+  <style>
+    :root{--bg:#0b1220;--panel:#0f1724;--muted:#9ca3af;--accent:#06b6d4;--card:#0b1120}
+    *{box-sizing:border-box;font-family:system-ui,Segoe UI,Roboto,Arial}
+    body{margin:0;background:linear-gradient(180deg,#071026 0%,#071221 100%);color:#e6eef6}
+    header{display:flex;gap:1rem;align-items:center;padding:1rem;border-bottom:1px solid rgba(255,255,255,0.08)}
+    .logo{width:68px;height:68px;border-radius:8px;overflow:hidden;background:#062231;display:flex;align-items:center;justify-content:center}
+    .logo img{width:100%;height:100%;object-fit:cover}
+    .title{font-size:1.15rem;font-weight:700}
+    .subtitle{font-size:.85rem;color:var(--muted)}
+    .container{display:grid;grid-template-columns:320px 1fr;gap:1rem;padding:1rem}
+    nav{background:var(--panel);padding:1rem;border-radius:10px;height:calc(100vh - 120px);overflow:auto}
+    nav button{display:block;width:100%;text-align:left;padding:.65rem;margin-bottom:.4rem;border-radius:8px;border:0;background:transparent;color:inherit;cursor:pointer}
+    nav button.active{background:linear-gradient(90deg,rgba(255,255,255,0.08),rgba(255,255,255,0.02))}
+    main{background:linear-gradient(180deg,rgba(255,255,255,0.02),transparent);padding:1rem;border-radius:10px;min-height:calc(100vh - 120px);overflow:auto}
+    .panel{background:var(--card);padding:1rem;border-radius:8px;margin-bottom:1rem}
+    .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:.8rem}
+    label{font-size:.85rem;color:var(--muted);display:block;margin-bottom:.25rem}
+    input,select,textarea{width:100%;padding:.5rem;border-radius:6px;border:1px solid rgba(255,255,255,0.1);background:transparent;color:inherit}
+    table{width:100%;border-collapse:collapse;font-size:.9rem}
+    th,td{padding:.5rem;border-bottom:1px dashed rgba(255,255,255,0.12);text-align:left}
+    .actions{display:flex;gap:.5rem}
+    .btn{padding:.5rem .7rem;border-radius:6px;border:0;background:var(--accent);color:#042028;cursor:pointer}
+    .btn.ghost{background:transparent;border:1px solid rgba(255,255,255,0.18);color:var(--muted)}
+    .small{font-size:.85rem;padding:.35rem .5rem}
+    .muted{color:var(--muted)}
+    .notice{background:#3b1f1f;color:#ffd6d6;padding:.5rem;border-radius:6px}
+    footer{padding:1rem;text-align:center;color:var(--muted)}
+    @media(max-width:900px){.container{grid-template-columns:1fr}nav{height:auto}.grid{grid-template-columns:1fr}}
+    .modal{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(2,6,23,0.6);z-index:999}
+    .modal.open{display:flex}
+    .modal .card{background:var(--panel);padding:1rem;border-radius:8px;width:720px;max-width:96%}
+    .file-drop{border:2px dashed rgba(255,255,255,0.2);padding:1rem;border-radius:8px;text-align:center}
+    .alert-dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:#f97316;margin-right:.5rem}
+    .report-tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:.6rem}
+    @media(max-width:900px){.report-tiles{grid-template-columns:repeat(2,1fr)}}
+    .tile{background:linear-gradient(180deg,rgba(255,255,255,0.06),transparent);padding:.7rem;border-radius:8px}
+    .saved-list{max-height:240px;overflow:auto;border:1px solid rgba(255,255,255,0.04);padding:.4rem;border-radius:6px}
+    .summary{display:flex;gap:.6rem;flex-wrap:wrap}
+    .summary .card{background:rgba(255,255,255,0.02);padding:.5rem;border-radius:6px}
+    .muted-inline{color:var(--muted);font-size:.85rem;margin-left:.4rem}
+    .purchase-item-row{display:flex;gap:.4rem;align-items:center;margin-bottom:.4rem}
+    .purchase-item-row input{flex:1}
+    .small-ghost{padding:.25rem .4rem;border-radius:6px;border:1px solid rgba(255,255,255,0.12);background:transparent;color:var(--muted)}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="logo" id="logoWrap"><img id="logoImg" src="" alt="logo"/></div>
+    <div>
+      <div class="title">Offline Pharmacy — Billing & Inventory (Upgraded)</div>
+      <div class="subtitle">Separate Save / Saved entries for Purchase & Sales (Edit for saved sales added)</div>
+    </div>
+    <div style="margin-left:auto;display:flex;gap:.5rem;align-items:center">
+      <button class="btn" id="importBtn">Import JSON</button>
+      <button class="btn ghost" id="exportBtn">Export JSON</button>
+      <button class="btn ghost" id="clearBtn">Reset</button>
+    </div>
+  </header>
+
+  <div class="container">
+    <nav>
+      <button data-view="settings" class="active">Settings / Shop Details</button>
+      <button data-view="inventory">Inventory</button>
+      <button data-view="purchase">Purchase Entry</button>
+      <button data-view="purchase-return">Purchase Return</button>
+      <button data-view="sales">Sales / Billing</button>
+      <button data-view="customers">Customers</button>
+      <button data-view="suppliers">Suppliers</button>
+      <button data-view="notes">Debit / Credit Notes</button>
+      <button data-view="reports">Reports & Analysis</button>
+      <button data-view="barcode">Barcode Scanner</button>
+    </nav>
+
+    <main>
+      <!-- SETTINGS -->
+      <section id="settings" class="view">
+        <div class="panel">
+          <h3>Medical Shop Details</h3>
+          <div class="grid">
+            <div>
+              <label>Upload Logo</label>
+              <input type="file" id="logoFile" accept="image/*">
+              <div style="height:8px"></div>
+              <label>Medical Shop Name</label>
+              <input id="shopName">
+              <label>Contact Number</label>
+              <input id="shopContact">
+              <label>Address</label>
+              <textarea id="shopAddress" rows="2"></textarea>
+            </div>
+            <div>
+              <label>DL No.</label>
+              <input id="dlNo">
+              <label>PAN / GSTIN</label>
+              <input id="panNo">
+              <label>Additional Notes (appear on bill)</label>
+              <textarea id="shopNotes" rows="5"></textarea>
+            </div>
+          </div>
+          <div style="margin-top:.6rem;display:flex;gap:.5rem">
+            <button id="saveSettings" class="btn">Save</button>
+            <button id="printSettings" class="btn ghost" onclick="window.print()">Print</button>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h3>Expiry Alerts</h3>
+          <div id="expiryAlerts"></div>
+        </div>
+      </section>
+
+      <!-- INVENTORY -->
+      <section id="inventory" class="view" style="display:none">
+        <div class="panel">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <h3>Inventory</h3>
+            <div>
+              <button id="openAddItem" class="btn small">+ Add Item</button>
+              <button id="clearExpired" class="btn small ghost">Clear Expired</button>
+            </div>
+          </div>
+          <div style="margin-top:.6rem">
+            <input id="searchInv" placeholder="Search name, batch, barcode..." style="margin-bottom:.6rem">
+            <div style="max-height:420px;overflow:auto">
+              <table id="invTable"><thead><tr><th>Item</th><th>Batch / Expiry</th><th>Qty</th><th>MRP</th><th>GST</th><th>Pack (tab/strip)</th><th>Actions</th></tr></thead><tbody></tbody></table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- PURCHASE -->
+      <section id="purchase" class="view" style="display:none">
+        <div class="panel">
+          <h3>Purchase Entry</h3>
+          <div class="grid">
+            <div>
+              <label>Supplier</label>
+              <select id="purchaseSupplier"></select>
+              <label>Contact</label>
+              <input id="purchaseSupplierContact" readonly>
+              <label>GST / Notes</label>
+              <input id="purchaseSupplierGst" readonly>
+            </div>
+            <div>
+              <label>Invoice No</label>
+              <input id="purchaseInvoice" placeholder="e.g., PI-001">
+              <label>Scan Barcode / Add from Inventory</label>
+              <div style="display:flex;gap:.5rem"><input id="purchaseBarcode"><button id="scanBarcodePurchase" class="btn small">Scan</button><button id="addBarcodeToPurchase" class="btn small ghost">Add by Barcode</button></div>
+              <label>Upload Purchase Photo (camera)</label>
+              <input type="file" accept="image/*" capture="environment" id="purchasePhoto">
+            </div>
+          </div>
+
+          <div style="margin-top:.6rem">
+            <h4>Add Item to Purchase</h4>
+            <div class="grid">
+              <div><label>Item Name</label><input id="p_itemName"></div>
+              <div><label>Tablet/Strip Quantity</label><input id="p_tabStripQty" placeholder="e.g., 10 tablets/strip"></div>
+              <div><label>Batch</label><input id="p_batch"></div>
+              <div><label>Unit</label>
+                <select id="p_unit">
+                  <option value="tablet">Tablet</option>
+                  <option value="capsule">Capsule</option>
+                  <option value="syrup">Syrup</option>
+                  <option value="drop">Drop</option>
+                  <option value="strip">Strip</option>
+                  <option value="liquid">liquid</option>
+                  <option value="cream">cream</option>
+                  <option value="lotion">lotion</option>
+                  <option value="pis">pis</option>
+                </select>
+              </div>
+              <div><label>Qty</label><input id="p_qty" type="number" min="1" value="1"></div>
+              <div><label>Scheme</label><input id="p_scheme"></div>
+              <div><label>Purchase Rate</label><input id="p_prate" type="number" step="0.01"></div>
+              <div><label>MRP</label><input id="p_mrp" type="number" step="0.01"></div>
+              <div><label>Discount (%)</label><input id="p_discount" type="number" step="0.01" value="0"></div>
+              <div><label>GST (%)</label><input id="p_gst" type="number" step="0.01" value="0"></div>
+              <div><label>Expiry</label><input id="p_expiry" type="date"></div>
+              <div style="grid-column:1/-1;display:flex;justify-content:space-between;align-items:center">
+                <div><strong>Amount:</strong> <span id="p_amount">0</span></div>
+                <div><button id="addToPurchase" class="btn">Add to Purchase</button></div>
+              </div>
+            </div>
+          </div>
+
+          <div style="margin-top:.8rem">
+            <h4>Purchase Items (Unsaved)</h4>
+            <div style="max-height:260px;overflow:auto">
+              <table id="purchaseTable"><thead><tr><th>Item</th><th>Batch</th><th>Qty</th><th>PRate</th><th>MRP</th><th>GST</th><th>Amount</th><th>Actions</th></tr></thead><tbody></tbody></table>
+            </div>
+            <div style="margin-top:.6rem;display:flex;justify-content:space-between;align-items:center">
+              <div class="muted">Total: <span id="purchaseTotal">0</span></div>
+              <div class="actions">
+                <button id="savePurchase" class="btn">Save Purchase (no print)</button>
+                <button id="savePurchasePrint" class="btn">Save & Print</button>
+                <button id="clearPurchase" class="btn ghost">Clear</button>
+              </div>
+            </div>
+          </div>
+
+          <div style="margin-top:1rem" class="panel">
+            <h4>Saved Purchases</h4>
+            <div style="display:flex;gap:.5rem;margin-bottom:.6rem">
+              <input id="searchSavedPurchases" placeholder="Search saved purchases by supplier/invoice/date...">
+              <button id="clearSavedPurchasesSearch" class="btn ghost small">Clear</button>
+            </div>
+            <div class="summary" id="purchaseSummary"></div>
+            <div class="saved-list" id="savedPurchasesList"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- PURCHASE RETURN -->
+      <section id="purchase-return" class="view" style="display:none">
+        <div class="panel">
+          <h3>Purchase Return</h3>
+          <label>Supplier</label>
+          <select id="returnSupplier"></select>
+          <label>Supplier Contact</label>
+          <input id="returnSupplierContact" readonly>
+          <div style="margin-top:.6rem">
+            <label>Return Items (select from inventory)</label>
+            <div style="max-height:320px;overflow:auto">
+              <table id="returnTable"><thead><tr><th>Item</th><th>Batch</th><th>Avail</th><th>Return Qty</th><th>Actions</th></tr></thead><tbody></tbody></table>
+            </div>
+            <div style="margin-top:.6rem;display:flex;justify-content:space-between">
+              <div class="muted">Total Return Items: <span id="returnCount">0</span></div>
+              <div><button id="saveReturn" class="btn">Process Return</button></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SALES / BILLING -->
+      <section id="sales" class="view" style="display:none">
+        <div class="panel">
+          <h3>Sales / Billing</h3>
+          <div class="grid">
+            <div>
+              <label>Customer Name</label>
+              <input id="saleCustomer">
+              <label>Contact</label>
+              <input id="saleContact">
+              <label>Doctor</label>
+              <input id="saleDoctor">
+            </div>
+            <div>
+              <label>Invoice No (auto)</label>
+              <input id="saleInvoice" readonly>
+              <label>Scan Barcode</label>
+              <div style="display:flex;gap:.5rem"><input id="saleBarcode"><button id="scanBarcodeSale" class="btn small">Scan</button><button id="addBarcodeToSale" class="btn small ghost">Add by Barcode</button></div>
+              <label>Payment Type</label>
+              <select id="salePayType"><option>Cash</option><option>UPI</option><option>Credit</option></select>
+            </div>
+          </div>
+
+          <div style="margin-top:.6rem">
+            <h4>Add Item to Bill</h4>
+            <div class="grid">
+              <div><label>Item</label><input id="s_itemName" list="invNameList"><datalist id="invNameList"></datalist></div>
+              <div><label>Batch</label><input id="s_batch"></div>
+              <div><label>Qty</label><input id="s_qty" type="number" min="1" value="1"></div>
+              <div><label>Rate</label><input id="s_rate" type="number" step="0.01"></div>
+              <div><label>Discount (%)</label><input id="s_discount" type="number" step="0.01" value="0"></div>
+              <!-- GST removed from sales entry as requested -->
+              <div style="grid-column:1/-1;display:flex;justify-content:space-between;align-items:center">
+                <div><strong>Amount:</strong> <span id="s_amount">0</span></div>
+                <div><button id="addToSale" class="btn">Add to Bill</button></div>
+              </div>
+            </div>
+          </div>
+
+          <div style="margin-top:.8rem">
+            <h4>Invoice Items (Unsaved)</h4>
+            <div style="max-height:260px;overflow:auto">
+              <table id="saleTable"><thead><tr><th>Item</th><th>Batch</th><th>Qty</th><th>Rate</th><th>Amount</th><th>Actions</th></tr></thead><tbody></tbody></table>
+            </div>
+
+            <div style="margin-top:.6rem;display:flex;justify-content:space-between;align-items:center">
+              <div>
+                <div class="muted">Subtotal: <span id="saleSubtotal">0</span></div>
+                <div class="muted">Discount Total: <span id="saleDiscountTotal">0</span></div>
+                <div style="font-weight:700">Grand Total: <span id="saleGrand">0</span></div>
+              </div>
+              <div class="actions">
+                <button id="saveSaleOnly" class="btn">Save (no print)</button>
+                <button id="saveSale" class="btn">Save & Print</button>
+                <button id="shareWhatsApp" class="btn ghost">Share via WhatsApp</button>
+                <button id="clearSale" class="btn ghost">Clear</button>
+              </div>
+            </div>
+          </div>
+
+          <div style="margin-top:1rem" class="panel">
+            <h4>Saved Sales</h4>
+            <div style="display:flex;gap:.5rem;margin-bottom:.6rem">
+              <input id="searchSavedSales" placeholder="Search saved sales by invoice/customer/date...">
+              <button id="clearSavedSearch" class="btn ghost small">Clear</button>
+            </div>
+            <div class="summary" id="salesSummary"></div>
+            <div class="saved-list" id="savedSalesList"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- CUSTOMERS -->
+      <section id="customers" class="view" style="display:none">
+        <div class="panel">
+          <h3>Customers</h3>
+          <div style="display:flex;gap:.5rem;margin-bottom:.6rem">
+            <input id="custName" placeholder="Name"><input id="custContact" placeholder="Contact"><button id="addCust" class="btn">Add</button>
+          </div>
+          <div style="max-height:360px;overflow:auto">
+            <table id="custTable"><thead><tr><th>Name</th><th>Contact</th><th>Actions</th></tr></thead><tbody></tbody></table>
+          </div>
+        </div>
+      </section>
+
+      <!-- SUPPLIERS -->
+      <section id="suppliers" class="view" style="display:none">
+        <div class="panel">
+          <h3>Suppliers</h3>
+          <div style="display:flex;gap:.5rem;margin-bottom:.6rem">
+            <input id="supName" placeholder="Name"><input id="supContact" placeholder="Contact"><input id="supGst" placeholder="GSTIN"><button id="addSup" class="btn">Add</button>
+          </div>
+          <div style="max-height:360px;overflow:auto">
+            <table id="supTable"><thead><tr><th>Name</th><th>Contact</th><th>GST</th><th>Actions</th></tr></thead><tbody></tbody></table>
+          </div>
+        </div>
+      </section>
+
+      <!-- NOTES (Debit/Credit) -->
+      <section id="notes" class="view" style="display:none">
+        <div class="panel">
+          <h3>Debit / Credit Notes</h3>
+          <div class="grid">
+            <div>
+              <label>Type</label>
+              <select id="noteType"><option value="debit">Debit Note</option><option value="credit">Credit Note</option></select>
+            </div>
+            <div>
+              <label>Supplier / Customer</label>
+              <input id="noteParty" list="partyList"><datalist id="partyList"></datalist>
+            </div>
+            <div>
+              <label>Amount</label>
+              <input id="noteAmount" type="number" step="0.01">
+            </div>
+            <div>
+              <label>Reason</label>
+              <input id="noteReason">
+            </div>
+          </div>
+          <div style="margin-top:.6rem" class="actions">
+            <button id="addNote" class="btn">Create Note</button>
+            <button id="exportNotes" class="btn ghost">Export Notes JSON</button>
+          </div>
+          <div style="margin-top:1rem;max-height:320px;overflow:auto">
+            <table id="noteTable"><thead><tr><th>Date</th><th>Type</th><th>Party</th><th>Amount</th><th>Reason</th><th>Actions</th></tr></thead><tbody></tbody></table>
+          </div>
+        </div>
+      </section>
+
+      <!-- REPORTS -->
+      <section id="reports" class="view" style="display:none">
+        <div class="panel">
+          <h3>Reports & Analysis</h3>
+          <div class="report-tiles" id="reportTiles">
+            <div class="tile">Total Items: <div id="repItems">0</div></div>
+            <div class="tile">Stock Value: <div id="repStockVal">0</div></div>
+            <div class="tile">Sales Today (count): <div id="repSales">0</div></div>
+            <div class="tile">Sales Today (value): <div id="repSalesVal">0</div></div>
+            <div class="tile">Purchases Today: <div id="repPurch">0</div></div>
+          </div>
+          <div style="margin-top:.8rem">
+            <h4>Low Stock / Expiring Soon</h4>
+            <div id="lowStockList"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- BARCODE -->
+      <section id="barcode" class="view" style="display:none">
+        <div class="panel">
+          <h3>Barcode Scanner</h3>
+          <div style="display:flex;gap:.5rem">
+            <video id="video" width="480" height="240" autoplay muted playsinline style="background:#000;border-radius:8px"></video>
+            <div style="flex:1">
+              <div class="muted">Detected Barcode:</div>
+              <div id="detectedBarcode" style="font-weight:700;font-size:1.1rem">-</div>
+              <div style="margin-top:.6rem"><button id="startScan" class="btn">Start Camera Scan</button><button id="stopScan" class="btn ghost">Stop</button></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <footer>Built for offline use — data stays in your browser. Export/Import to move data between devices.</footer>
+
+  <!-- MODALS -->
+  <div id="modal" class="modal"><div class="card" id="modalCard"></div></div>
+
+  <script>
+    const DB = {
+      get(k){try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}},
+      set(k,v){localStorage.setItem(k,JSON.stringify(v))},
+      clear(){localStorage.clear()}
+    }
+
+    const defaults = ()=>(({
+      settings:{shopName:'',shopContact:'',shopAddress:'',dlNo:'',panNo:'',shopNotes:'',logo:''},
+      inventory:[],sales:[],purchases:[],customers:[],suppliers:[],notes:[]
+    }))
+    const state = Object.assign({}, defaults(), DB.get('pharmacy_v2') || DB.get('pharmacy_v1') || {})
+
+    function persist(){ DB.set('pharmacy_v2', state); renderAll(); }
+
+    // NAV
+    document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()=>{ document.querySelectorAll('nav button').forEach(x=>x.classList.remove('active')); b.classList.add('active'); showView(b.dataset.view); } ))
+    function showView(v){ document.querySelectorAll('main .view').forEach(s=>s.style.display='none'); document.getElementById(v).style.display='block'; renderAll(); }
+
+    // SETTINGS
+    const logoFile = document.getElementById('logoFile'), logoImg=document.getElementById('logoImg')
+    document.getElementById('saveSettings').addEventListener('click',()=>{ Object.assign(state.settings,{ shopName:val('shopName'),shopContact:val('shopContact'),shopAddress:val('shopAddress'), dlNo:val('dlNo'),panNo:val('panNo'),shopNotes:val('shopNotes') }); persist(); alert('Settings saved') })
+    logoFile.addEventListener('change',async e=>{ const f=e.target.files[0]; if(!f) return; const data=await f.arrayBuffer(); const b64=btoa(String.fromCharCode(...new Uint8Array(data))); state.settings.logo='data:'+f.type+';base64,'+b64; logoImg.src=state.settings.logo; persist(); })
+
+    // INVENTORY
+    const invTbody=document.querySelector('#invTable tbody')
+    byId('openAddItem').addEventListener('click',()=>{ openModal(`<h3>Add Inventory Item</h3>
+        <div class='grid'>
+          <div><label>Item Name</label><input id='m_item' autofocus></div>
+          <div><label>Barcode</label><input id='m_bar'></div>
+          <div><label>Batch</label><input id='m_batch'></div>
+          <div><label>Unit</label>
+            <select id='m_unit'>
+              <option value='tablet'>Tablet</option>
+              <option value='capsule'>Capsule</option>
+              <option value='syrup'>Syrup</option>
+              <option value='drop'>Drop</option>
+              <option value='strip'>Strip</option>
+            </select>
+          </div>
+          <div><label>Qty</label><input id='m_qty' type='number' value='1'></div>
+          <div><label>Tablet/Strip Qty</label><input id='m_tabstrip' placeholder='e.g. 15 tabs/strip'></div>
+          <div><label>Purchase Rate</label><input id='m_prate' type='number'></div>
+          <div><label>MRP</label><input id='m_mrp' type='number'></div>
+          <div><label>Discount (%)</label><input id='m_disc' type='number' value='0'></div>
+          <div><label>GST (%)</label><input id='m_gst' type='number' value='0'></div>
+          <div><label>Expiry</label><input id='m_exp' type='date'></div>
+        </div>
+        <div style='margin-top:.6rem;display:flex;gap:.5rem'><button id='saveItem' class='btn'>Save Item</button><button id='closeModal' class='btn ghost'>Close</button></div>`)
+      byId('saveItem').onclick=()=>{
+        const item={id:Date.now(),name:val('m_item'),barcode:val('m_bar'),batch:val('m_batch'),unit:val('m_unit'),qty:num('m_qty'),tabstrip:val('m_tabstrip'),prate:num('m_prate'),mrp:num('m_mrp'),discount:num('m_disc'),gst:num('m_gst'),expiry:val('m_exp')}
+        const idx=state.inventory.findIndex(i=>i.name==item.name && i.batch==item.batch && i.barcode==item.barcode)
+        if(idx>=0) state.inventory[idx].qty += item.qty; else state.inventory.push(item)
+        closeModal(); persist();
+      }
+      byId('closeModal').onclick=closeModal
+    })
+    function renderInventory(filter=''){
+      invTbody.innerHTML=''
+      const f=(filter||'').toLowerCase()
+      const list=state.inventory.filter(i=>!f||i.name.toLowerCase().includes(f)||i.batch?.toLowerCase().includes(f)||i.barcode?.toLowerCase().includes(f))
+      const dl=byId('invNameList'); if(dl){ dl.innerHTML=''; list.forEach(i=>dl.appendChild(new Option(i.name,i.name))) }
+      list.forEach(it=>{
+        const tr=document.createElement('tr')
+        tr.innerHTML=`<td>${it.name}<div class='muted'>${it.barcode||''}</div></td><td>${it.batch||'-'}<div class='muted'>${it.expiry||'-'}</div></td><td>${it.qty}</td><td>${it.mrp}</td><td>${it.gst}%</td><td>${it.tabstrip?it.tabstrip+' '+(it.unit||'') : (it.unit||'')}</td><td><div class='actions'><button class='btn small' data-id='${it.id}' onclick='editItem(this)'>Edit</button><button class='btn ghost small' data-id='${it.id}' onclick='deleteItem(this)'>Delete</button></div></td>`
+        invTbody.appendChild(tr)
+      })
+    }
+    window.editItem = (btn)=>{
+      const id=parseInt(btn.dataset.id); const it=state.inventory.find(x=>x.id==id); if(!it) return;
+      openModal(`<h3>Edit Item</h3>
+        <div class='grid'>
+          <div><label>Item Name</label><input id='m_item' value='${esc(it.name)}'></div>
+          <div><label>Barcode</label><input id='m_bar' value='${esc(it.barcode||'')}'></div>
+          <div><label>Batch</label><input id='m_batch' value='${esc(it.batch||'')}'></div>
+          <div><label>Unit</label>
+            <select id='m_unit'>
+              <option value='tablet' ${it.unit==='tablet'?'selected':''}>Tablet</option>
+              <option value='capsule' ${it.unit==='capsule'?'selected':''}>Capsule</option>
+              <option value='syrup' ${it.unit==='syrup'?'selected':''}>Syrup</option>
+              <option value='drop' ${it.unit==='drop'?'selected':''}>Drop</option>
+              <option value='strip' ${it.unit==='strip'?'selected':''}>Strip</option>
+            </select>
+          </div>
+          <div><label>Qty</label><input id='m_qty' type='number' value='${it.qty}'></div>
+          <div><label>Tablet/Strip Qty</label><input id='m_tabstrip' value='${esc(it.tabstrip||'')}'></div>
+          <div><label>MRP</label><input id='m_mrp' type='number' value='${it.mrp}'></div>
+          <div><label>GST</label><input id='m_gst' type='number' value='${it.gst}'></div>
+          <div><label>Expiry</label><input id='m_exp' type='date' value='${it.expiry||''}'></div>
+        </div>
+        <div style='margin-top:.6rem;display:flex;gap:.5rem'><button id='updateItem' class='btn'>Update</button><button id='closeModal' class='btn ghost'>Close</button></div>`)
+      byId('updateItem').onclick=()=>{ Object.assign(it,{name:val('m_item'),barcode:val('m_bar'),batch:val('m_batch'),unit:val('m_unit'),qty:num('m_qty'),tabstrip:val('m_tabstrip'),mrp:num('m_mrp'),gst:num('m_gst'),expiry:val('m_exp')}); closeModal(); persist(); }
+      byId('closeModal').onclick=closeModal
+    }
+    window.deleteItem = (btn)=>{ if(!confirm('Delete item?')) return; const id=parseInt(btn.dataset.id); state.inventory=state.inventory.filter(x=>x.id!=id); persist() }
+    byId('searchInv').addEventListener('input',e=>renderInventory(e.target.value))
+
+    // PURCHASE
+    const p_items=[]
+    function calcPAmt(){ const amt=num('p_qty')*num('p_prate')*(1-num('p_discount')/100); const gstAmt=amt*num('p_gst')/100; byId('p_amount').innerText=(amt+gstAmt).toFixed(2) }
+    ;['p_qty','p_prate','p_discount','p_gst'].forEach(id=>byId(id).addEventListener('input',calcPAmt))
+    byId('addToPurchase').addEventListener('click',()=>{
+      const item={id:Date.now(),name:val('p_itemName'),tabstrip:val('p_tabStripQty'),batch:val('p_batch'),unit:val('p_unit'),qty:num('p_qty'),scheme:val('p_scheme'),prate:num('p_prate'),mrp:num('p_mrp'),discount:num('p_discount'),gst:num('p_gst'),expiry:val('p_expiry')}
+      p_items.push(item); renderPurchaseItems();
+    })
+    byId('addBarcodeToPurchase').addEventListener('click',()=>{
+      const code=val('purchaseBarcode'); if(!code) return alert('Enter/scan barcode'); const it=state.inventory.find(i=>i.barcode==code); if(!it) return alert('Not found in inventory');
+      byId('p_itemName').value=it.name; byId('p_batch').value=it.batch||''; byId('p_unit').value=it.unit||''; byId('p_prate').value=it.prate||''; byId('p_mrp').value=it.mrp||''; byId('p_gst').value=it.gst||''; byId('p_expiry').value=it.expiry||''; byId('p_tabStripQty').value=it.tabstrip||''; calcPAmt();
+    })
+    function renderPurchaseItems(){ const tb=byId('purchaseTable').querySelector('tbody'); tb.innerHTML=''; let total=0; p_items.forEach(it=>{ const amt=it.qty*it.prate*(1-it.discount/100)*(1+it.gst/100); total+=amt; const tr=document.createElement('tr'); tr.innerHTML=`<td>${it.name}</td><td>${it.batch||''}</td><td>${it.qty}</td><td>${it.prate}</td><td>${it.mrp}</td><td>${it.gst}%</td><td>${amt.toFixed(2)}</td><td><button class='btn small' onclick='removePItem(${it.id})'>Remove</button></td>`; tb.appendChild(tr) }); byId('purchaseTotal').innerText=total.toFixed(2) }
+    window.removePItem=id=>{ const idx=p_items.findIndex(x=>x.id==id); if(idx>=0) p_items.splice(idx,1); renderPurchaseItems() }
+
+    function savePurchaseInternal(printAfter=false){
+      if(p_items.length==0) return alert('No items to save')
+      const supplier=val('purchaseSupplier'); const inv=val('purchaseInvoice'); const photo=byId('purchasePhoto').files[0]?URL.createObjectURL(byId('purchasePhoto').files[0]):null
+      const itemsCopy=p_items.map(it=>({...it,amount:(it.qty*it.prate*(1-it.discount/100)*(1+it.gst/100))}))
+      const total=itemsCopy.reduce((s,i)=>s+i.amount,0)
+      const purchase={id:Date.now(),supplier,invoice:inv,items:itemsCopy,photo,date:new Date().toISOString(),total, supplierContact:val('purchaseSupplierContact')}
+      state.purchases.push(purchase)
+      // update inventory: add quantities from purchase
+      p_items.forEach(it=>{
+        const exist=state.inventory.find(i=>i.name==it.name && i.batch==it.batch && i.mrp==it.mrp)
+        if(exist) exist.qty += it.qty;
+        else state.inventory.push(Object.assign({id:Date.now()+Math.random(),barcode:val('purchaseBarcode')},it))
+      })
+      p_items.length=0; renderPurchaseItems(); persist(); if(printAfter) printPurchase(purchase); alert('Purchase saved')
+    }
+    byId('savePurchase').addEventListener('click',()=>savePurchaseInternal(false))
+    byId('savePurchasePrint').addEventListener('click',()=>savePurchaseInternal(true))
+    byId('clearPurchase').addEventListener('click',()=>{p_items.length=0; renderPurchaseItems()})
+
+    // show saved purchases grouped by supplier + SEARCH + EDIT buttons
+    function renderSavedPurchases(filter=''){
+      const container=byId('savedPurchasesList'); container.innerHTML='';
+      const sum=byId('purchaseSummary'); sum.innerHTML=''; if(state.purchases.length==0){ container.innerHTML='<div class=muted>No saved purchases</div>'; return }
+      const bySup={}
+      state.purchases.forEach(p=>{ if(!p.supplier) p.supplier='(Unknown)'; if(!bySup[p.supplier]) bySup[p.supplier]={count:0,total:0}; bySup[p.supplier].count += p.items.length; bySup[p.supplier].total += p.total||0 })
+      for(const s in bySup){ const c=bySup[s]; const card=document.createElement('div'); card.className='card'; card.innerHTML=`<strong>${s}</strong><div class=muted>${c.count} items</div><div><b>${c.total.toFixed(2)}</b></div>`; sum.appendChild(card) }
+
+      const q=(filter||'').toLowerCase().trim()
+      state.purchases.slice().reverse().forEach(p=>{
+        const text = `${p.supplier||''} ${p.invoice||''} ${p.date?.slice(0,10)||''}`.toLowerCase()
+        if(q && !text.includes(q)) return;
+        const d=document.createElement('div'); d.style.padding='8px'; d.style.borderBottom='1px solid rgba(255,255,255,0.03)';
+        d.innerHTML=`<div style='display:flex;justify-content:space-between;align-items:center'><div><strong>${esc(p.supplier||'(Unknown)')}</strong><div class='muted'>Invoice: ${esc(p.invoice||'-')} — ${p.date.slice(0,10)}</div></div><div><b>${(p.total||0).toFixed(2)}</b> <button class='btn small' onclick='viewPurchase(${p.id})'>View</button> <button class='btn small-ghost' onclick='editPurchase(${p.id})'>Edit</button></div></div>`
+        container.appendChild(d)
+      })
+    }
+
+    window.viewPurchase = (id)=>{ const p=state.purchases.find(x=>x.id==id); if(!p) return; let html=`<h3>Purchase: ${esc(p.invoice||'')}</h3><div>Supplier: <b>${esc(p.supplier||'')}</b> ${esc(p.supplierContact||'')}</div><div>Date: ${p.date.slice(0,10)}</div><table style='margin-top:8px'><thead><tr><th>Item</th><th>Batch</th><th>Qty</th><th>PRate</th><th>MRP</th><th>GST</th><th>Amount</th></tr></thead><tbody>`; p.items.forEach(it=>{ html+=`<tr><td>${esc(it.name)}</td><td>${esc(it.batch||'')}</td><td>${it.qty}</td><td>${(it.prate||0).toFixed(2)}</td><td>${(it.mrp||0).toFixed(2)}</td><td>${it.gst}%</td><td>${(it.amount||0).toFixed(2)}</td></tr>` })
+      html+=`</tbody></table><div style='margin-top:8px'><b>Total:</b> ${(p.total||0).toFixed(2)}</div>`
+      if(p.photo) html+=`<div style='margin-top:8px'><img src='${p.photo}' style='max-width:100%'/></div>`
+      openModal(html+`<div style='margin-top:8px'><button class='btn' onclick='closeModal()'>Close</button></div>`)
+    }
+
+    // EDIT PURCHASE - exists already (keeps inventory consistent)
+    window.editPurchase = (id)=>{
+      const pIndex = state.purchases.findIndex(x=>x.id==id); if(pIndex<0) return; const p = JSON.parse(JSON.stringify(state.purchases[pIndex])); // copy
+      // build HTML form
+      let html = `<h3>Edit Purchase</h3>
+        <div><label>Supplier</label><input id='edit_p_supplier' value='${esc(p.supplier||'')}'></div>
+        <div style='margin-top:.4rem'><label>Invoice</label><input id='edit_p_invoice' value='${esc(p.invoice||'')}'></div>
+        <div style='margin-top:.6rem'><h4>Items</h4><div id='edit_items_container' style='max-height:260px;overflow:auto;padding:.4rem;border:1px solid rgba(255,255,255,0.04);border-radius:6px'>`;
+      p.items.forEach((it,idx)=>{
+        html += `<div class='purchase-item-row' data-idx='${idx}' style='margin-bottom:.5rem'>
+          <input class='edit_it_name' data-idx='${idx}' value='${esc(it.name)}' placeholder='Name'>
+          <input class='edit_it_batch' data-idx='${idx}' value='${esc(it.batch||'')}' placeholder='Batch' style='width:90px'>
+          <input class='edit_it_qty' data-idx='${idx}' type='number' value='${it.qty}' style='width:80px'>
+          <input class='edit_it_prate' data-idx='${idx}' type='number' step='0.01' value='${it.prate||0}' style='width:90px'>
+          <input class='edit_it_mrp' data-idx='${idx}' type='number' step='0.01' value='${it.mrp||0}' style='width:90px'>
+          <input class='edit_it_gst' data-idx='${idx}' type='number' step='0.01' value='${it.gst||0}' style='width:70px'>
+          <button class='btn small' onclick='removeEditItem(${id},${idx})'>Remove</button>
+        </div>`;
+      })
+      html += `</div><div style='margin-top:.5rem;display:flex;gap:.5rem'><button id='addEditItem' class='btn small'>+ Add Item</button><button id='saveEditPurchase' class='btn'>Save Changes</button><button id='cancelEditPurchase' class='btn ghost'>Cancel</button></div>`
+      openModal(html);
+      // handlers
+      byId('addEditItem').onclick=()=>{
+        const container = byId('edit_items_container');
+        const idx = container.querySelectorAll('.purchase-item-row').length;
+        const node = document.createElement('div');
+        node.className='purchase-item-row';
+        node.dataset.idx=idx;
+        node.innerHTML = `<input class='edit_it_name' data-idx='${idx}' placeholder='Name'>
+          <input class='edit_it_batch' data-idx='${idx}' placeholder='Batch' style='width:90px'>
+          <input class='edit_it_qty' data-idx='${idx}' type='number' value='1' style='width:80px'>
+          <input class='edit_it_prate' data-idx='${idx}' type='number' step='0.01' value='0' style='width:90px'>
+          <input class='edit_it_mrp' data-idx='${idx}' type='number' step='0.01' value='0' style='width:90px'>
+          <input class='edit_it_gst' data-idx='${idx}' type='number' step='0.01' value='0' style='width:70px'>
+          <button class='btn small' onclick='removeEditItem(${id},${idx})'>Remove</button>`;
+        container.appendChild(node);
+      }
+      byId('cancelEditPurchase').onclick=closeModal;
+      byId('saveEditPurchase').onclick=()=>{ saveEditedPurchase(id); }
+    }
+
+    // remove an item row inside edit modal
+    window.removeEditItem = (purchaseId, idx)=>{
+      const container = byId('edit_items_container');
+      const row = container.querySelector(`.purchase-item-row[data-idx='${idx}']`);
+      if(row) row.remove();
+    }
+
+    // Save edited purchase: adjust inventory rollback -> apply new
+    function saveEditedPurchase(id){
+      const pIndex = state.purchases.findIndex(x=>x.id==id); if(pIndex<0) return alert('Not found');
+      const original = state.purchases[pIndex];
+      // collect new values from modal
+      const newSupplier = val('edit_p_supplier');
+      const newInvoice = val('edit_p_invoice');
+      const container = byId('edit_items_container');
+      const rows = Array.from(container.querySelectorAll('.purchase-item-row'));
+      if(rows.length==0) return alert('At least one item required');
+      const newItems = rows.map(r=>{
+        const idx = r.dataset.idx;
+        const name = (r.querySelector('.edit_it_name')?.value||'').trim();
+        const batch = r.querySelector('.edit_it_batch')?.value||'';
+        const qty = parseFloat(r.querySelector('.edit_it_qty')?.value||0) || 0;
+        const prate = parseFloat(r.querySelector('.edit_it_prate')?.value||0) || 0;
+        const mrp = parseFloat(r.querySelector('.edit_it_mrp')?.value||0) || 0;
+        const gst = parseFloat(r.querySelector('.edit_it_gst')?.value||0) || 0;
+        return {name,batch,qty,prate,mrp,gst,amount: (qty*prate*(1)*(1+gst/100))};
+      }).filter(x=>x.name && x.qty>0)
+
+      if(newItems.length==0) return alert('Enter valid items with qty>0')
+
+      // 1) rollback original quantities from inventory (subtract original purchase qty)
+      original.items.forEach(orig=>{
+        const inv = state.inventory.find(i=>i.name==orig.name && i.batch==orig.batch && i.mrp==orig.mrp)
+        if(inv){
+          inv.qty = Math.max(0, inv.qty - (orig.qty || 0))
+        } else {
+          // if inventory entry not found, skip (nothing to rollback)
+        }
+      })
+
+      // 2) apply new items to inventory (add new qty)
+      newItems.forEach(nit=>{
+        const inv = state.inventory.find(i=>i.name==nit.name && i.batch==nit.batch && i.mrp==nit.mrp)
+        if(inv){
+          inv.qty = (inv.qty || 0) + nit.qty
+        } else {
+          state.inventory.push(Object.assign({id:Date.now()+Math.random(), barcode:''}, { name:nit.name, batch:nit.batch, qty:nit.qty, prate:nit.prate, mrp:nit.mrp, gst:nit.gst, unit:'', tabstrip:'', expiry:'' }))
+        }
+      })
+
+      // 3) update purchase object
+      const total = newItems.reduce((s,i)=>s + (i.amount||0),0)
+      state.purchases[pIndex] = Object.assign({}, original, { supplier:newSupplier, invoice:newInvoice, items:newItems, total, date:new Date().toISOString() })
+      persist(); closeModal(); alert('Purchase updated')
+    }
+
+    // PURCHASE RETURN
+    function renderReturnTable(){ const tb=byId('returnTable').querySelector('tbody'); tb.innerHTML=''; state.inventory.forEach(it=>{ const tr=document.createElement('tr'); tr.innerHTML=`<td>${it.name}</td><td>${it.batch||''}</td><td>${it.qty}</td><td><input type='number' min='0' max='${it.qty}' data-id='${it.id}' class='retQty'></td><td><button class='btn small' data-id='${it.id}' onclick='processReturn(this)'>Select</button></td>`; tb.appendChild(tr) }) }
+    window.processReturn=btn=>{ const id=parseInt(btn.dataset.id); const input=document.querySelector(`input.retQty[data-id='${id}']`); const q=parseFloat(input.value||0); if(q<=0) return alert('Enter qty'); const it=state.inventory.find(x=>x.id==id); if(!it) return; if(q>it.qty) return alert('Not enough stock'); it.qty-=q; state.purchases.push({id:Date.now(),type:'return',item:it.name,qty:q,date:new Date().toISOString()}); persist(); alert('Return processed') }
+
+    // SALES (GST removed from entry & calculations)
+    let s_items = []
+    function newInvoiceNo(){ return 'INV'+Date.now() }
+    byId('saleInvoice').value=newInvoiceNo()
+    function calcSAmount(){ const amt=num('s_qty')*num('s_rate')*(1-num('s_discount')/100); byId('s_amount').innerText=(amt).toFixed(2) }
+    ;['s_qty','s_rate','s_discount'].forEach(id=>byId(id).addEventListener('input',calcSAmount))
+    byId('addToSale').addEventListener('click',()=>{
+      const it={id:Date.now(),name:val('s_itemName'),batch:val('s_batch'),qty:num('s_qty'),rate:num('s_rate'),discount:num('s_discount'),mrp:num('s_rate')}
+      const invMatch = state.inventory.find(x=>x.name==it.name && x.batch==it.batch);
+      if(invMatch){ it.unit = invMatch.unit; it.tabstrip = invMatch.tabstrip }
+      s_items.push(it); renderSaleItems();
+    })
+    byId('addBarcodeToSale').addEventListener('click',()=>{
+      const code=val('saleBarcode'); if(!code) return alert('Enter/scan barcode'); const it=state.inventory.find(i=>i.barcode==code); if(!it) return alert('Not found in inventory');
+      byId('s_itemName').value=it.name; byId('s_batch').value=it.batch||'';
+      let rateToSet = it.mrp || it.prate || '';
+      if((it.unit==='tablet' || it.unit==='capsule') && it.tabstrip){ const per = parseFloat(it.tabstrip)||0; if(per>0){ rateToSet = (parseFloat(it.mrp||it.prate||0)/per).toFixed(2) } }
+      byId('s_rate').value=rateToSet; calcSAmount();
+    })
+    function renderSaleItems(){
+      const tb=byId('saleTable').querySelector('tbody'); tb.innerHTML=''; let subtotal=0, discountTotal=0;
+      s_items.forEach(it=>{
+        const base=it.qty*it.rate;
+        const disc=base*(it.discount/100);
+        const amt=(base-disc); // NO GST in sales entry
+        subtotal+=base;
+        discountTotal+=disc;
+        const tr=document.createElement('tr');
+        tr.innerHTML=`<td>${it.name}</td><td>${it.batch||''}</td><td>${it.qty}</td><td>${it.rate}</td><td>${amt.toFixed(2)}</td><td><button class='btn small' onclick='removeSItem(${it.id})'>Remove</button></td>`;
+        tb.appendChild(tr)
+      })
+      byId('saleSubtotal').innerText=subtotal.toFixed(2);
+      byId('saleDiscountTotal').innerText=discountTotal.toFixed(2);
+      byId('saleGrand').innerText=(subtotal-discountTotal).toFixed(2)
+    }
+    window.removeSItem=id=>{ const idx=s_items.findIndex(x=>x.id==id); if(idx>=0) s_items.splice(idx,1); renderSaleItems() }
+
+    function saveSaleInternal(printAfter=false){
+      if(s_items.length==0) return alert('Add items');
+      const saleItems = s_items.map(it=>({...it, amount: (it.qty*it.rate*(1-it.discount/100))}));
+      const totals = { subtotal: parseFloat(byId('saleSubtotal').innerText||0), discount: parseFloat(byId('saleDiscountTotal').innerText||0), grand: parseFloat(byId('saleGrand').innerText||0) };
+      const sale={id:Date.now(),invoice:val('saleInvoice'),customer:val('saleCustomer'),contact:val('saleContact'),doctor:val('saleDoctor'),payType:val('salePayType'),items:saleItems,totals, date:new Date().toISOString()};
+      state.sales.push(sale);
+      // reduce inventory for sold items
+      s_items.forEach(it=>{ const inv=state.inventory.find(i=>i.name==it.name && i.batch==it.batch); if(inv) inv.qty = Math.max(0, (inv.qty||0) - it.qty) });
+      persist();
+      if(printAfter) printInvoice(sale);
+      s_items=[];
+      renderSaleItems();
+      byId('saleInvoice').value=newInvoiceNo();
+      alert('Sale saved')
+    }
+    byId('saveSaleOnly').addEventListener('click',()=>saveSaleInternal(false))
+    byId('saveSale').addEventListener('click',()=>saveSaleInternal(true))
+
+    byId('shareWhatsApp').addEventListener('click',()=>{ if(state.sales.length==0) return alert('No sales yet'); const last=state.sales.at(-1); let msg=`Invoice: ${last.invoice}\nCustomer: ${last.customer} ${last.contact}\nItems:\n`; last.items.forEach(it=>msg+=`${it.name} x${it.qty} = ${(it.amount||0).toFixed(2)}\n`); msg+=`Total: ${last.totals.grand}`; const url='https://wa.me/?text='+encodeURIComponent(msg); window.open(url,'_blank') })
+
+    // render saved sales and summary with search (ADDED: Edit button + editSale implementation)
+    function renderSavedSales(filter=''){
+      const container=byId('savedSalesList'); container.innerHTML='';
+      const sum=byId('salesSummary'); sum.innerHTML='';
+      if(state.sales.length==0){ container.innerHTML='<div class=muted>No saved sales</div>'; return }
+      const byPay={}; state.sales.forEach(s=>{ const k=s.payType||'Unknown'; byPay[k]=byPay[k]||0; byPay[k]+=parseFloat(s.totals?.grand||0) })
+      for(const k in byPay){ const c=byPay[k]; const card=document.createElement('div'); card.className='card'; card.innerHTML=`<strong>${k}</strong><div class=muted>Total: ${c.toFixed(2)}</div>`; sum.appendChild(card) }
+
+      const q=(filter||'').toLowerCase().trim()
+      state.sales.slice().reverse().forEach(s=>{
+        const text = `${s.invoice||''} ${s.customer||''} ${s.date?.slice(0,10)||''} ${s.payType||''}`.toLowerCase()
+        if(q && !text.includes(q)) return;
+        const d=document.createElement('div'); d.style.padding='8px'; d.style.borderBottom='1px solid rgba(255,255,255,0.03)';
+        d.innerHTML=`<div style='display:flex;justify-content:space-between;align-items:center'><div><strong>${s.customer||'(Walk-in)'}</strong><div class='muted'>Invoice: ${s.invoice||'-'} — ${s.date.slice(0,10)}</div><div class='muted'>Payment: ${s.payType||'Cash'}</div></div><div><b>${(parseFloat(s.totals?.grand)||0).toFixed(2)}</b> <button class='btn small' onclick='viewSale(${s.id})'>View</button> <button class='btn small-ghost' onclick='editSale(${s.id})'>Edit</button></div></div>`
+        container.appendChild(d)
+      })
+    }
+
+    window.viewSale = (id)=>{ const s=state.sales.find(x=>x.id==id); if(!s) return; let html=`<h3>Invoice: ${esc(s.invoice||'')}</h3><div>Customer: <b>${esc(s.customer||'')}</b> ${esc(s.contact||'')}</div><div>Payment: <b>${esc(s.payType||'')}</b> — Date: ${s.date.slice(0,10)}</div><table style='margin-top:8px'><thead><tr><th>Item</th><th>Batch</th><th>Qty</th><th>MRP/Rate</th><th>Amount</th></tr></thead><tbody>`; s.items.forEach(it=>{ html+=`<tr><td>${esc(it.name)}</td><td>${esc(it.batch||'')}</td><td>${it.qty}</td><td>${(it.mrp||it.rate||0).toFixed(2)}</td><td>${(it.amount||0).toFixed(2)}</td></tr>` })
+      html+=`</tbody></table><div style='margin-top:8px'><b>Grand:</b> ${(parseFloat(s.totals?.grand)||0).toFixed(2)}</div>` 
+      openModal(html+`<div style='margin-top:8px'><button class='btn' onclick='closeModal()'>Close</button></div>`)
+    }
+
+    // EDIT SALE - new function to allow editing saved sales (rollbacks inventory then reapplies changes)
+    window.editSale = (id)=>{
+      const sIndex = state.sales.findIndex(x=>x.id==id); if(sIndex<0) return; const s = JSON.parse(JSON.stringify(state.sales[sIndex])); // copy
+      // build modal
+      let html = `<h3>Edit Sale</h3>
+        <div><label>Customer</label><input id='edit_s_customer' value='${esc(s.customer||'')}'></div>
+        <div style='margin-top:.4rem'><label>Invoice</label><input id='edit_s_invoice' value='${esc(s.invoice||'')}'></div>
+        <div style='margin-top:.4rem'><label>Payment Type</label><select id='edit_s_payType'><option${s.payType==='Cash'?' selected':''}>Cash</option><option${s.payType==='UPI'?' selected':''}>UPI</option><option${s.payType==='Credit'?' selected':''}>Credit</option></select></div>
+        <div style='margin-top:.6rem'><h4>Items</h4><div id='edit_sale_items' style='max-height:260px;overflow:auto;padding:.4rem;border:1px solid rgba(255,255,255,0.04);border-radius:6px'>`;
+      s.items.forEach((it,idx)=>{
+        html += `<div class='purchase-item-row' data-idx='${idx}' style='margin-bottom:.5rem'>
+          <input class='edit_s_name' data-idx='${idx}' value='${esc(it.name)}' placeholder='Name'>
+          <input class='edit_s_batch' data-idx='${idx}' value='${esc(it.batch||'')}' placeholder='Batch' style='width:90px'>
+          <input class='edit_s_qty' data-idx='${idx}' type='number' value='${it.qty}' style='width:80px'>
+          <input class='edit_s_rate' data-idx='${idx}' type='number' step='0.01' value='${it.rate||it.mrp||0}' style='width:90px'>
+          <input class='edit_s_disc' data-idx='${idx}' type='number' step='0.01' value='${it.discount||0}' style='width:70px'>
+          <button class='btn small' onclick='removeEditSaleItem(${id},${idx})'>Remove</button>
+        </div>`;
+      })
+      html += `</div><div style='margin-top:.5rem;display:flex;gap:.5rem'><button id='addEditSaleItem' class='btn small'>+ Add Item</button><button id='saveEditSale' class='btn'>Save Changes</button><button id='cancelEditSale' class='btn ghost'>Cancel</button></div>`
+      openModal(html)
+
+      byId('addEditSaleItem').onclick=()=>{
+        const container = byId('edit_sale_items');
+        const idx = container.querySelectorAll('.purchase-item-row').length;
+        const node = document.createElement('div');
+        node.className='purchase-item-row';
+        node.dataset.idx=idx;
+        node.innerHTML = `<input class='edit_s_name' data-idx='${idx}' placeholder='Name'>
+          <input class='edit_s_batch' data-idx='${idx}' placeholder='Batch' style='width:90px'>
+          <input class='edit_s_qty' data-idx='${idx}' type='number' value='1' style='width:80px'>
+          <input class='edit_s_rate' data-idx='${idx}' type='number' step='0.01' value='0' style='width:90px'>
+          <input class='edit_s_disc' data-idx='${idx}' type='number' step='0.01' value='0' style='width:70px'>
+          <button class='btn small' onclick='removeEditSaleItem(${id},${idx})'>Remove</button>`;
+        container.appendChild(node);
+      }
+      byId('cancelEditSale').onclick=closeModal;
+      byId('saveEditSale').onclick=()=>{ saveEditedSale(id) }
+    }
+
+    window.removeEditSaleItem = (saleId, idx)=>{
+      const container = byId('edit_sale_items');
+      const row = container.querySelector(`.purchase-item-row[data-idx='${idx}']`);
+      if(row) row.remove();
+    }
+
+    function saveEditedSale(id){
+      const sIndex = state.sales.findIndex(x=>x.id==id); if(sIndex<0) return alert('Sale not found');
+      const original = state.sales[sIndex];
+      // collect new values
+      const newCustomer = val('edit_s_customer');
+      const newInvoice = val('edit_s_invoice');
+      const newPayType = val('edit_s_payType');
+      const container = byId('edit_sale_items');
+      const rows = Array.from(container.querySelectorAll('.purchase-item-row'));
+      if(rows.length==0) return alert('At least one item required');
+      const newItems = rows.map(r=>{
+        const name = (r.querySelector('.edit_s_name')?.value||'').trim();
+        const batch = r.querySelector('.edit_s_batch')?.value||'';
+        const qty = parseFloat(r.querySelector('.edit_s_qty')?.value||0) || 0;
+        const rate = parseFloat(r.querySelector('.edit_s_rate')?.value||0) || 0;
+        const discount = parseFloat(r.querySelector('.edit_s_disc')?.value||0) || 0;
+        const amount = qty * rate * (1 - discount/100);
+        return {name,batch,qty,rate,discount,amount};
+      }).filter(x=>x.name && x.qty>0)
+
+      if(newItems.length==0) return alert('Enter valid items with qty>0')
+
+      // 1) rollback original sale effect: add back quantities that were subtracted earlier
+      original.items.forEach(orig=>{
+        const inv = state.inventory.find(i=>i.name==orig.name && i.batch==orig.batch);
+        if(inv){
+          inv.qty = (inv.qty || 0) + (orig.qty || 0);
+        } else {
+          // if not present, create an inventory entry with the returned qty
+          state.inventory.push({ id: Date.now()+Math.random(), name: orig.name, batch: orig.batch||'', qty: orig.qty||0, prate: orig.rate||0, mrp: orig.mrp||0, gst: orig.gst||0, unit:'', tabstrip:'', expiry:'' })
+        }
+      })
+
+      // 2) apply new sale: subtract new items from inventory
+      let shortage = false;
+      newItems.forEach(nit=>{
+        const inv = state.inventory.find(i=>i.name==nit.name && i.batch==nit.batch);
+        if(inv){
+          if((inv.qty || 0) < nit.qty){
+            shortage = true; // note shortage but still apply (do not make negative)
+          }
+          inv.qty = Math.max(0, (inv.qty || 0) - nit.qty)
+        } else {
+          // item not present in inventory; create with zero and mark shortage
+          shortage = true;
+          state.inventory.push({ id: Date.now()+Math.random(), name: nit.name, batch: nit.batch||'', qty: 0, prate: nit.rate||0, mrp: nit.rate||0, gst:0, unit:'', tabstrip:'', expiry:'' })
+        }
+      })
+
+      // 3) save updated sale object
+      const totals = { subtotal: newItems.reduce((s,i)=>s + (i.qty*i.rate),0), discount: newItems.reduce((s,i)=>s + (i.qty*i.rate*(i.discount/100)),0), grand: newItems.reduce((s,i)=>s + (i.amount||0),0) }
+      state.sales[sIndex] = Object.assign({}, original, { invoice: newInvoice, customer: newCustomer, payType:newPayType, items: newItems, totals, date: new Date().toISOString() })
+      persist(); closeModal();
+      if(shortage) alert('Sale updated. Note: Inventory had insufficient stock for some edited quantities; inventory set to zero where short.')
+      else alert('Sale updated successfully')
+    }
+
+    // CUSTOMERS & SUPPLIERS
+    byId('addCust').addEventListener('click',()=>{ const n=val('custName'), c=val('custContact'); if(!n) return; state.customers.push({id:Date.now(),name:n,contact:c}); persist(); setVal('custName',''); setVal('custContact',''); renderCustomers(); })
+    byId('addSup').addEventListener('click',()=>{ const n=val('supName'), c=val('supContact'), g=val('supGst'); if(!n) return; state.suppliers.push({id:Date.now(),name:n,contact:c,gst:g}); persist(); setVal('supName',''); setVal('supContact',''); setVal('supGst',''); renderSuppliers(); })
+    function renderCustomers(){ const tb=byId('custTable').querySelector('tbody'); tb.innerHTML=''; state.customers.forEach(c=>{ const tr=document.createElement('tr'); tr.innerHTML=`<td>${c.name}</td><td>${c.contact}</td><td><button class='btn small' onclick='delCust(${c.id})'>Del</button></td>`; tb.appendChild(tr) }) }
+    window.delCust=id=>{ state.customers=state.customers.filter(x=>x.id!=id); persist() }
+    function renderSuppliers(){ const tb=byId('supTable').querySelector('tbody'); tb.innerHTML=''; const sel=byId('purchaseSupplier'); sel.innerHTML=''; const sel2=byId('returnSupplier'); sel2.innerHTML=''; state.suppliers.forEach(s=>{ const tr=document.createElement('tr'); tr.innerHTML=`<td>${s.name}</td><td>${s.contact}</td><td>${s.gst||''}</td><td><button class='btn small' onclick='delSup(${s.id})'>Del</button></td>`; tb.appendChild(tr); sel.appendChild(new Option(s.name,s.name)); sel2.appendChild(new Option(s.name,s.name)); }); }
+    window.delSup=id=>{ state.suppliers=state.suppliers.filter(x=>x.id!=id); persist() }
+    byId('purchaseSupplier').addEventListener('change',()=>{ const s=state.suppliers.find(x=>x.name==val('purchaseSupplier')); if(s){ setVal('purchaseSupplierContact',s.contact||''); setVal('purchaseSupplierGst',s.gst||'') } })
+    byId('returnSupplier').addEventListener('change',()=>{ const s=state.suppliers.find(x=>x.name==val('returnSupplier')); if(s){ setVal('returnSupplierContact',s.contact||'') } })
+
+    // NOTES
+    byId('addNote').addEventListener('click',()=>{ const note={id:Date.now(),type:val('noteType'),party:val('noteParty'),amount:num('noteAmount'),reason:val('noteReason'),date:new Date().toISOString()}; if(!note.party||!note.amount) return alert('Enter party & amount'); state.notes.push(note); persist(); })
+    byId('exportNotes').addEventListener('click',()=>{ const data=JSON.stringify(state.notes); const blob=new Blob([data],{type:'application/json'}); const url=URL.createObjectURL(blob); const a=document.createElement('a'); a.href=url; a.download='notes.json'; a.click(); URL.revokeObjectURL(url) })
+    function renderNotes(){ const tb=byId('noteTable').querySelector('tbody'); tb.innerHTML=''; const dl=byId('partyList'); dl.innerHTML=''; const parties=[...state.suppliers.map(s=>s.name),...state.customers.map(c=>c.name)]; parties.forEach(p=>dl.appendChild(new Option(p,p))); state.notes.forEach(n=>{ const tr=document.createElement('tr'); tr.innerHTML=`<td>${n.date.slice(0,10)}</td><td>${n.type}</td><td>${n.party}</td><td>${n.amount.toFixed(2)}</td><td>${n.reason||''}</td><td><button class='btn small' onclick='delNote(${n.id})'>Del</button></td>`; tb.appendChild(tr) }) }
+    window.delNote=id=>{ state.notes=state.notes.filter(x=>x.id!=id); persist() }
+
+    // REPORTS & EXPIRY
+    function renderReports(){
+      byId('repItems').innerText=state.inventory.length;
+      const stockVal=state.inventory.reduce((s,i)=>s+(i.qty*(i.prate||0)),0);
+      byId('repStockVal').innerText=stockVal.toFixed(2);
+      const today=new Date().toISOString().slice(0,10);
+      byId('repSales').innerText=state.sales.filter(x=>x.date?.slice(0,10)==today).length;
+      const salesValToday = state.sales.filter(x=>x.date?.slice(0,10)==today).reduce((s,x)=>s + (parseFloat(x.totals?.grand||0)),0);
+      byId('repSalesVal').innerText=salesValToday.toFixed(2);
+      byId('repPurch').innerText=state.purchases.filter(x=>x.date?.slice(0,10)==today).length;
+      const low=state.inventory.filter(i=>i.qty>0 && i.qty<5);
+      byId('lowStockList').innerHTML=low.map(i=>`<div class='tile'>${i.name} — ${i.qty} left</div>`).join('')
+    }
+    function renderExpiryAlerts(){ const now=new Date(); const soon=state.inventory.filter(i=>i.expiry).map(i=>({...i,days: Math.ceil((new Date(i.expiry)-now)/(1000*60*60*24))})).filter(i=>i.days<=90).sort((a,b)=>a.days-b.days); const el=byId('expiryAlerts'); if(soon.length==0) el.innerHTML='<div class=muted>No near-expiry items</div>'; else el.innerHTML=soon.map(i=>`<div class='notice'><span class='alert-dot'></span><strong>${i.name}</strong> batch ${i.batch||'-'} expires in ${i.days} day(s) (${i.expiry}) — qty ${i.qty}</div>`).join('') }
+
+    // BARCODE CAMERA
+    let scanning=false, videoStream=null
+    async function startCameraScanner(onDetect){ const v=byId('video'); if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia) return alert('Camera not supported'); videoStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}}); v.srcObject=videoStream; await v.play(); const detector=('BarcodeDetector' in window)? new BarcodeDetector({formats:['ean_13','qr_code','code_128','code_39']}): null; scanning=true; const loop=async()=>{ if(!scanning) return; try{ if(detector){ const bmp=await createImageBitmap(v); const codes=await detector.detect(bmp); if(codes&&codes.length){ onDetect(codes[0].rawValue); scanning=false; stopCamera(); return } } }catch(e){} requestAnimationFrame(loop) }; loop() }
+    function stopCamera(){ if(videoStream){ videoStream.getTracks().forEach(t=>t.stop()); byId('video').srcObject=null; videoStream=null } scanning=false }
+    byId('startScan').addEventListener('click',()=>startCameraScanner(code=>{ byId('detectedBarcode').innerText=code; stopCamera() }))
+    byId('stopScan').addEventListener('click',stopCamera)
+    byId('scanBarcodePurchase').addEventListener('click',()=>{ showView('barcode'); startCameraScanner(code=>{ setVal('purchaseBarcode',code); byId('detectedBarcode').innerText=code; showView('purchase'); stopCamera() }) })
+    byId('scanBarcodeSale').addEventListener('click',()=>{ showView('barcode'); startCameraScanner(code=>{ setVal('saleBarcode',code); byId('detectedBarcode').innerText=code; showView('sales'); stopCamera() }) })
+
+    // PRINT INVOICE & PURCHASE (adjusted for GST-less sales)
+    function printInvoice(sale){ const s=state.settings||{}; let html = `<html><head><style>body{font-family:Arial;color:#000}h2,h3{margin:4px 0}table{width:100%;border-collapse:collapse}td,th{border-bottom:1px dashed #999;padding:6px;text-align:left}</style></head><body>`
+      html+=`<div style='display:flex;gap:12px;align-items:center'>${s.logo?`<img src='${s.logo}' style='width:64px;height:64px;object-fit:cover;border-radius:6px'>`:''}<div><h2>${esc(s.shopName||'')}</h2><div>${esc(s.shopAddress||'')}</div><div>Contact: ${esc(s.shopContact||'')}</div><div>DL: ${esc(s.dlNo||'')} &nbsp; PAN/GST: ${esc(s.panNo||'')}</div></div></div><hr>`
+      html+=`<h3>Invoice: ${esc(sale.invoice)}</h3><div>Customer: ${esc(sale.customer||'')} ${esc(sale.contact||'')}</div><table><thead><tr><th>Item</th><th>Qty</th><th>Rate</th><th>Amount</th></tr></thead><tbody>`
+      sale.items.forEach(it=>{ const base=it.qty*it.rate; const disc=base*(it.discount/100); const amt=(base-disc); html+=`<tr><td>${esc(it.name)}</td><td>${it.qty}</td><td>${it.rate.toFixed(2)}</td><td>${amt.toFixed(2)}</td></tr>` })
+      html+=`</tbody></table><div style='margin-top:12px'><b>Grand Total:</b> ${esc(sale.totals.grand||'0')}</div><div style='margin-top:12px'>${esc(s.shopNotes||'')}</div></body></html>`
+      const w=window.open('','_blank'); w.document.write(html); w.print();
+    }
+    function printPurchase(purchase){ const s=state.settings||{}; let html = `<html><head><style>body{font-family:Arial;color:#000}h2,h3{margin:4px 0}table{width:100%;border-collapse:collapse}td,th{border-bottom:1px dashed #999;padding:6px;text-align:left}</style></head><body>`
+      html+=`<h3>Purchase Invoice: ${esc(purchase.invoice||'')}</h3><div>Supplier: ${esc(purchase.supplier||'')}</div><table><thead><tr><th>Item</th><th>Qty</th><th>Rate</th><th>GST%</th><th>Amount</th></tr></thead><tbody>`
+      purchase.items.forEach(it=>{ html+=`<tr><td>${esc(it.name)}</td><td>${it.qty}</td><td>${(it.prate||0).toFixed(2)}</td><td>${it.gst}</td><td>${(it.amount||0).toFixed(2)}</td></tr>` })
+      html+=`</tbody></table><div style='margin-top:12px'><b>Total:</b> ${(purchase.total||0).toFixed(2)}</div></body></html>`
+      const w=window.open('','_blank'); w.document.write(html); w.print();
+    }
+
+    // Saved search listeners for purchases
+    byId('searchSavedPurchases').addEventListener('input',e=>renderSavedPurchases(e.target.value))
+    byId('clearSavedPurchasesSearch').addEventListener('click',()=>{ setVal('searchSavedPurchases',''); renderSavedPurchases('') })
+
+    // Saved sales search listeners
+    byId('searchSavedSales').addEventListener('input',e=>renderSavedSales(e.target.value))
+    byId('clearSavedSearch').addEventListener('click',()=>{ setVal('searchSavedSales',''); renderSavedSales('') })
+
+    // RENDER ALL
+    function renderAll(){
+      const s=state.settings||{};
+      setVal('shopName',s.shopName||''); setVal('shopContact',s.shopContact||''); setVal('shopAddress',s.shopAddress||''); setVal('dlNo',s.dlNo||''); setVal('panNo',s.panNo||''); setVal('shopNotes',s.shopNotes||''); if(s.logo) logoImg.src=s.logo;
+      renderInventory(val('searchInv')||''); renderPurchaseItems(); renderCustomers(); renderSuppliers(); renderReports(); renderExpiryAlerts(); renderReturnTable(); renderNotes(); renderSavedPurchases(val('searchSavedPurchases')||''); renderSavedSales(val('searchSavedSales')||'');
+    }
+    renderAll()
+
+    // HELPERS
+    function byId(id){ return document.getElementById(id) }
+    function val(id){ return byId(id).value }
+    function setVal(id,v){ byId(id).value=v }
+    function txt(id){ return byId(id).innerText }
+    function num(id){ const n=parseFloat(byId(id).value||0); return isNaN(n)?0:n }
+    function esc(s){ return (s||'').toString().replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;') }
+
+    // IMPORT/EXPORT/CLEAR
+    byId('exportBtn').addEventListener('click',()=>{ const data=JSON.stringify(state); const blob=new Blob([data],{type:'application/json'}); const url=URL.createObjectURL(blob); const a=document.createElement('a'); a.href=url; a.download='pharmacy_backup.json'; a.click(); URL.revokeObjectURL(url) })
+    byId('importBtn').addEventListener('click',()=>{ openModal(`<h3>Import JSON</h3><div class='file-drop'><input type='file' id='importFile' accept='application/json'></div><div style='margin-top:.6rem'><button id='doImport' class='btn'>Import</button><button id='closeModal' class='btn ghost'>Close</button></div>`); byId('closeModal').onclick=closeModal; byId('doImport').onclick=()=>{ const f=byId('importFile').files[0]; if(!f) return alert('Select file'); const reader=new FileReader(); reader.onload=()=>{ try{ const j=JSON.parse(reader.result); Object.assign(state,j); persist(); closeModal(); alert('Imported') }catch(e){alert('Invalid JSON')} }; reader.readAsText(f) } })
+    byId('clearBtn').addEventListener('click',()=>{ if(confirm('Reset all data?')){ DB.clear(); Object.assign(state, defaults()); persist(); alert('Reset done') } })
+
+    // MODAL UTILS
+    function openModal(html){ byId('modal').classList.add('open'); byId('modalCard').innerHTML=html }
+    function closeModal(){ byId('modal').classList.remove('open'); byId('modalCard').innerHTML='' }
+  </script>
+</body>
+</html>
